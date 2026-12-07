@@ -1,0 +1,21 @@
+{
+  "name": "fan-network-signer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated signer service for FanRegistry.recordFanVerification",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "test:acceptance": "npm run build && SIGNER_ACCEPTANCE=1 node --test dist/tests/acceptance.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}

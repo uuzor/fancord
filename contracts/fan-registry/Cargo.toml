@@ -1,0 +1,16 @@
+[package]
+name = "fan-registry"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+description = "Issuer, creator, profile, and fan verification registry for a Concordium fan network."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "11.0"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+concordium-std-derive = "6.1"

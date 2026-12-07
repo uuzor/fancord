@@ -1,0 +1,228 @@
+# Fan network testnet deployment
+
+This is a live deployment of the full fan-network contract stack on Concordium
+Testnet. It follows the
+[quick-start](https://docs.concordium.com/en/mainnet/tutorials/quick-start.html)
+flow: create an identity and account, fund it from the faucet, deploy the
+modules, initialize the contracts, and exercise the role and purchase flows.
+
+## Deployed contracts
+
+All contracts use `admin = None`, so the initializing account is the admin.
+`FanMembership`, `FanTicketing`, and `FanStore` use a platform fee of 500 bps
+(5%).
+
+| Contract | Module reference | Address | Client name |
+|---|---|---|---|
+| `FanRegistry` | `f4cf05c36f6d477f8fb9dbf5f7fe9754a760dfb98ef463fe3052e0b20d127be5` | `{"index":13291,"subindex":0}` | `fan-registry-testnet` |
+| `FanMembership` | `7bcc2acd8fa2795c8165e3c49995b8e5d129161e5ecbdcb015341a041a9dd22b` | `{"index":13292,"subindex":0}` | `fan-membership-testnet` |
+| `FanTicketing` | `4dd5f1187e4761ea32ca1128c0ed04d698bed52626dc3e4447b642ba145388d3` | `{"index":13293,"subindex":0}` | `fan-ticketing-testnet` |
+| `FanStore` | `94b9febb84abd60f83c51fe1006859ce2c6773c7c3ec536c99fbeb7961850f15` | `{"index":13294,"subindex":0}` | `fan-store-testnet` |
+
+`FanMembership` was initialized with `registry = 13291/0`. `FanTicketing` and
+`FanStore` were initialized with `registry = 13291/0` and
+`membership = 13292/0`.
+
+The deployment account is
+`4a61Q64Hh7LhFYGRmedn8LPnTzfcYoX7RL7bweExE863bhRb7A`. Its seed is not stored in
+this repository.
+
+## Transactions
+
+### FanRegistry
+
+| Step | Transaction |
+|---|---|
+| Deploy module | `5f62468b7ca27ee70b0e8340f0def49e1338e023d2d417afad580cf026ce2744` |
+| Initialize | `28491e20b7c85803c921ea55e42081fa758d02cfea130d987a959341611714e8` |
+| `recordFanVerification` | `ec26dc40f47b5074df810f915425407bb99122c74af46bf654ae1a59d0034e23` |
+| `applyIssuer` | `7b50141a0e60e42c7c5dca5a98a2690c30b0247574febd5438dcfc39c432fc8c` |
+| `approveIssuer` | `4d26c38878083746af6a491532ae4761942d48d55250383a87776626e83c071f` |
+| `approveCreator` | `a3d9a9ef5d82270e7db8f66b26e383253593935fb93f4090efd3d2ab2f7ddab1` |
+| `createProfile` | `c6df020369a364c270dba10de51b9353fe6d6cb71f3a82c433020b36bbf77cc8` |
+| `attestProfile` | `df9204a92f27d0b1add88c361c8f2d6d39fb0fe3ce0ba5fbc800cb78c4ecad1f` |
+
+### FanMembership
+
+| Step | Transaction |
+|---|---|
+| Deploy module | `c650d047fe990c8e62b3ee745a01ef4d269d27691a45b32b433a5986e72fd5b2` |
+| Initialize | `170d0abb1198762aa2f38e0bd0864b66c5a5453071b14c666bae04ba6aa389cb` |
+| `setTier` | `687a9de36c62ccdcc8ec88cccce060f7b0903e1ca2ead042a13d993475a7b5a9` |
+| `subscribe` | `48e4157629b59e38d5de8eeac2d789aa063dd187970c3af6d676c557323d1551` |
+| `grantSubscription` | `8dcfba198944d12828cbbc7f3575655b30d0458b58b3bbcb4dbb284e5db9a6e0` |
+| `withdrawFees` | `89051dc726810c579d0f37768eb66848c4f0a79965f855caca693e59ad65181f` |
+
+### FanTicketing
+
+| Step | Transaction |
+|---|---|
+| Deploy module | `4ec4b8269441ee2c023df1962f0a60af8d9732e6b99c2b4e8e4f7673c5e8a4fb` |
+| Initialize | `1969c0f1c4b2a64db04b73f5cce159bcda8f6a0358af6e78249796b6ce55fd4c` |
+| `createEvent` event 0 | `5534a93acc44bfca85cde47e8a806b70593464a01fe25b48113cec54dbec35f2` |
+| `buyTickets` ticket 0 | `a5605abfeb5cc3f32cc4817db4fe6a8f78d6775e27ed6bc3488351432c1ecd36` |
+| `scanTicket` ticket 0 | `25bba0fb2e6e0aa3cd0026bbe19bec3270f91294636675861ea54284be4f0ee6` |
+| `createEvent` event 1 | `0150b25b6988cddd88b2d03a37abddf935925cf1950d9ea200d47f09dedfa169` |
+| `buyTickets` ticket 1 | `e7950a52d6a16ddb1c532cc5dd47d6cbf1ca8d2acd29f1323e6b5ed21b25c2c0` |
+| `settleEvent` event 1 | `94400760f84406157aec2d3f24211a0589d2514c32e10fe11a05f0f4a48a02b6` |
+| `withdrawFees` | `13a25d57c736ad3d1b326ae07217e13d4765db2a9cfd9b9807b4de6ec58ad707` |
+
+### FanStore
+
+| Step | Transaction |
+|---|---|
+| Deploy module | `cf5cdab9f036c2d92325098e19d044df151d549d95186f5a4efaa274afc40214` |
+| Initialize | `93be17d4fd7448d9078cddcb8ca635d4f752aa824dfc6f5d069244272a2dd096` |
+| `createDrop` physical 0 | `6672ca41a446a46f77a30e360e3e4df1c5cf32cf34032c38ef146579b2640ec8` |
+| `createDrop` collectible 1 | `e00832afea9833c9e313556fbd93624c29eb025a0cc99575b2882b21432e68ea` |
+| `setTierDiscount` drop 0 | `4adf0f35dffd4f66a57d4045851292eb77e5adfc3fea4588c5a8c64b8da92e7b` |
+| `setTierDiscount` drop 1 | `d1f8308ada95131a364388b92128bf18632beeee1e588f9e733217f24af4c5fa` |
+| `buyPhysical` order 0 | `ab1fee144d28098a0a36d72d5d7a56dd7390c218e84f4209deb1e183102ae21e` |
+| `buyCollectible` token 0 | `9e47163e600b6ba1282f3e0b6ab3a93aa09586fac50e87b4e04c4cff31286058` |
+| `createDrop` settlement 2 | `c5c7e2deb191412ee4ebeecae5672236b0b4f35c63246b94e62ce9debd234c3d` |
+| `setTierDiscount` drop 2 | `bca5aab06b7d8300784e24486e870c365f33e772d5a297c4230025a45f9cd2d7` |
+| `buyPhysical` order 1 | `4cae765e3cc956f85aa0cf841727c6cfbb16343a5e8c591983f8b0008f869152` |
+| `settleDrop` drop 2 | `5f52ebc1d4fd65d9a5df7d5d9f0a1496a33c48f6d6b7f9198fa72dd14bc3b3fc` |
+| `withdrawFees` | `71fc0badd427ec968756a8209378fd622a9530eae2ed7f8dd8ed5d8e59904ad3` |
+
+## End-to-end results
+
+### Registry
+
+The full trust chain was exercised with one account acting as admin, verifier,
+issuer, and creator:
+
+1. `getAdmin` returned the deployment account.
+2. `isVerifiedFan` returned `false` before `recordFanVerification`, then `true`.
+3. `applyIssuer` created a pending issuer; `approveIssuer` made it `Active`.
+4. `isApprovedCreator` returned `false` before `approveCreator`, then `true`.
+5. `createProfile` created profile `1` as a `Club` in `Pending` status.
+6. `attestProfile` moved profile `1` to `Active`.
+7. `isVerifiedProfile(1)` returned `true`; `getProfileCount` returned `1`.
+8. `getIssuer` and `getProfile` returned the expected active records.
+9. `getProfileByOwner` returned `1`; `getProfileOwner(1)` returned the
+   deployment account.
+
+### Membership
+
+Tier `1` was configured at `1 CCD` for 30 days. `hasAccess` returned `false`
+before the subscription and `true` after `subscribe`. Immediately after
+`subscribe`, the stored subscription started at `2026-12-07T23:03:43Z` and
+expired at `2027-01-06T23:03:43Z`.
+
+The contract retained the 5% platform fee (`0.05 CCD`) from the 1 CCD payment.
+`withdrawFees` transferred it to the admin and left the contract balance at
+`0 CCD`.
+
+The fiat/admin path was also tested: `grantSubscription` extended the same fan
+by one day with reference `INV-TEST-001`. `getSubscription` then showed an
+expiry of `2027-01-07T23:03:43Z`.
+
+### Ticketing
+
+Event `0` was created at `2 CCD` per ticket with `min_tier = 1` and
+`requires_verification = true`. Buying one ticket succeeded because the fan was
+verified and held an active tier-1 subscription.
+
+- `getEvent(0)` showed `sold = 1`.
+- `getTicket(0)` showed a valid ticket owned by the deployment account.
+- `scanTicket(0)` changed the ticket status to `Scanned` and recorded the scan
+  time.
+- Event `0` remains active and holds `2 CCD` in primary-sale escrow until its
+  start time.
+
+Event `1` used a short sale window so settlement could be tested immediately.
+It sold one ticket, then `settleEvent(1)` succeeded after the event start. The
+contract calculated a `0.1 CCD` platform fee on the `2 CCD` sale. `withdrawFees`
+transferred the fee and left `0 CCD` of platform fees.
+
+### Store
+
+Two drops were created with a 10% tier-1 discount:
+
+- Drop `0`: physical tee, list price `3 CCD`, discounted price `2.7 CCD`.
+- Drop `1`: collectible poster, list price `5 CCD`, discounted price `4.5 CCD`.
+
+`buyPhysical` created order `0` with reference `ORDER-TEST-001` and paid
+`2.7 CCD`. `buyCollectible` minted collectible token `0` to the fan and recorded
+a paid price of `4.5 CCD`. Both drops showed the expected `sold` and `escrow`
+values.
+
+Drop `2` used a short sale window to test settlement. It sold one physical item
+at the discounted price of `0.9 CCD`. An early `settleDrop` call was rejected
+with `DropNotEnded` (transaction
+`ec4fe34bf2dd56504df0f0422de176f6e161cddb14f9e9c23dc0c365826b50dd`), confirming
+the time guard. The retry after the sale window succeeded, produced a
+`0.045 CCD` platform fee, and left the drop escrow at `0 CCD`.
+
+### Signer acceptance
+
+The new signer service was exercised against the live Registry. It generated a
+fresh account, `4QU9KxjRBafAfE9Sjh4D1jhdkEex9p9TRCWTt7hqSsmEimtyUU`, submitted
+`recordFanVerification`, and `isVerifiedFan` returned `true`.
+
+Transaction:
+`0a6ece55ee07c93a891cc39a431418026cba6944a9689aca67e440bca676ed2e`.
+
+## Contract balances after the tests
+
+As of `2026-12-07T23:32Z`:
+
+| Contract | Balance | Meaning |
+|---|---|---|
+| `FanMembership` | `0 CCD` | Fee withdrawn |
+| `FanTicketing` | `2 CCD` | Event 0 primary-sale escrow |
+| `FanStore` | `7.2 CCD` | Drops 0 and 1 escrow |
+| Deployment account | `14,696.001398 CCD` | Remaining test funds |
+
+## Reproduce
+
+The commands below assume `concordium-client` is installed and the deployment
+account is imported as `testnet-deployer`.
+
+```bash
+CCD="concordium-client \
+  --config /tmp/ccd-wallet/client-config \
+  --grpc-ip grpc.testnet.concordium.com \
+  --grpc-port 20000 \
+  --secure"
+
+$CCD module deploy contracts/fan-membership/concordium-out/module.wasm.v1 \
+  --sender testnet-deployer --energy 100000 --no-confirm
+$CCD contract init <MEMBERSHIP-MODULE-REF> --contract FanMembership \
+  --parameter-binary membership-init.bin \
+  --sender testnet-deployer --energy 100000 --no-confirm
+
+$CCD module deploy contracts/fan-ticketing/concordium-out/module.wasm.v1 \
+  --sender testnet-deployer --energy 200000 --no-confirm
+$CCD contract init <TICKETING-MODULE-REF> --contract FanTicketing \
+  --parameter-binary ticketing-init.bin \
+  --sender testnet-deployer --energy 100000 --no-confirm
+
+$CCD module deploy contracts/fan-store/concordium-out/module.wasm.v1 \
+  --sender testnet-deployer --energy 250000 --no-confirm
+$CCD contract init <STORE-MODULE-REF> --contract FanStore \
+  --parameter-binary store-init.bin \
+  --sender testnet-deployer --energy 100000 --no-confirm
+```
+
+Binary encoding notes:
+
+- `ContractAddress` is `index: u64 LE` followed by `subindex: u64 LE`.
+- `Amount` is `u64 LE` microCCD.
+- `Timestamp` is `u64 LE` milliseconds since the Unix epoch.
+- `Option<T>` is `0x00` for `None`, or `0x01` followed by `T`.
+- `TokenIdU32` is `0x04` followed by `u32 LE`.
+- Strings are `u32 LE` byte length followed by UTF-8 bytes.
+- The vectors used in these init parameters use a `u32 LE` length prefix.
+
+## Caveats and next steps
+
+- One account played every role in this test. Production deployment should use
+  separate admin, issuer, verifier, creator, and fan accounts, with the admin
+  key held in a multisig or managed custody.
+- Event 0 and drops 0/1 were left open to show live escrow. They can be settled
+  after their sale windows close.
+- The backend signer is not yet wired to these live contracts. The next step is
+  to point the TypeScript verifier/recorder at the Registry and exercise the
+  same flow through the service.

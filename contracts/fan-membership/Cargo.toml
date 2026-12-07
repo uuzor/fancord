@@ -1,0 +1,17 @@
+[package]
+name = "fan-membership"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+description = "Membership tiers and subscriptions for a Concordium fan network."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "11.0"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+concordium-std-derive = "6.1"
+fan-registry = { path = "../fan-registry" }

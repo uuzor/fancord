@@ -1,0 +1,12 @@
+target/
+**/concordium-out/
+
+node_modules/
+backend/dist/
+backend/.env
+signer/dist/
+signer/.env
+backend/data/*.sqlite3
+backend/data/*.sqlite3-*
+backend/data/*.jsonl
+!backend/data/.gitkeep
