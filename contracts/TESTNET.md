@@ -9,26 +9,70 @@ modules, initialize the contracts, and exercise the role and purchase flows.
 ## Deployed contracts
 
 All contracts use `admin = None`, so the initializing account is the admin.
-`FanMembership`, `FanTicketing`, and `FanStore` use a platform fee of 500 bps
-(5%).
+The original `FanMembership`, `FanTicketing`, and `FanStore` use a platform fee
+of 500 bps (5%). The new badge-enabled `FanMembership` uses 250 bps (2.5%).
 
 | Contract | Module reference | Address | Client name |
 |---|---|---|---|
 | `FanRegistry` | `f4cf05c36f6d477f8fb9dbf5f7fe9754a760dfb98ef463fe3052e0b20d127be5` | `{"index":13291,"subindex":0}` | `fan-registry-testnet` |
 | `FanMembership` | `7bcc2acd8fa2795c8165e3c49995b8e5d129161e5ecbdcb015341a041a9dd22b` | `{"index":13292,"subindex":0}` | `fan-membership-testnet` |
+| `FanMembership` (CIS-2 badge) | `6ab38b5da998b69900ea45a38e3d0be1e4f295b7ef256815c481475656d1cf66` | `{"index":13295,"subindex":0}` | `fan-membership-badge` |
 | `FanTicketing` | `4dd5f1187e4761ea32ca1128c0ed04d698bed52626dc3e4447b642ba145388d3` | `{"index":13293,"subindex":0}` | `fan-ticketing-testnet` |
 | `FanStore` | `94b9febb84abd60f83c51fe1006859ce2c6773c7c3ec536c99fbeb7961850f15` | `{"index":13294,"subindex":0}` | `fan-store-testnet` |
 
-`FanMembership` was initialized with `registry = 13291/0`. `FanTicketing` and
-`FanStore` were initialized with `registry = 13291/0` and
+Both `FanMembership` instances were initialized with `registry = 13291/0`.
+`FanTicketing` and `FanStore` were initialized with `registry = 13291/0` and
 `membership = 13292/0`.
 
-The deployed `FanMembership` module at `13292/0` predates the CIS-2 membership
-badge. To use the NFT membership flow described in
-[DESIGN.md](DESIGN.md#5-fanmembership), rebuild and deploy a new membership
-module, then point new `FanTicketing` and `FanStore` instances at the new
-address. The existing `13293/0` and `13294/0` instances still reference the
-pre-badge membership contract.
+The original `FanMembership` at `13292/0` predates the CIS-2 membership badge.
+A new badge-enabled deployment is live at `13295/0` (see below).
+`FanTicketing` and `FanStore` at `13293/0` and `13294/0` still reference the
+pre-badge `13292/0` contract. New downstream instances should use `13295/0`.
+
+## CIS-2 membership badge deployment
+
+Deployed on `2026-12-08` with the deployment account above.
+
+| Item | Value |
+|---|---|
+| Module reference | `6ab38b5da998b69900ea45a38e3d0be1e4f295b7ef256815c481475656d1cf66` |
+| Contract address | `{"index":13295,"subindex":0}` |
+| Client name | `fan-membership-badge` |
+| Registry | `{"index":13291,"subindex":0}` |
+| Platform fee | `250` bps (2.5%) |
+
+| Step | Transaction |
+|---|---|
+| Deploy module | `c4dbe3e510ca476a0bfa130829e7f600f67b4682b85bb9516f9f3ce17b63f074` |
+| Initialize | `fa470e80014f4d7d42638180c26e9731abfa1b2667aafa5b0576dd527e77bdd5` |
+| `setTier` tier 1 | `b8032f552e1b51c349b341a772b32b75e99b2f5c23c316ffa4deaf9bca984763` |
+| `subscribe` | `2654db198a6d76156dc2f5205d81267d1e5839b3f64e1e5ed8a2408bab200a2a` |
+| Renewal `subscribe` | `be494e471db4dc9c5b294f6430a0c65a535d8c005d7a896608cd838b4d3b810b` |
+| `grantSubscription` | `376ac95598c04a23e842d761c14490b37d8b2424c9153738752619849ec7f5e6` |
+| `withdrawFees` | `073556d0c5195f7a59404a78f74f38b4a5c5a605781948c7af3d2b32d8023c8f` |
+
+Tier `1` was configured at `1 CCD` (`price = 1000000` microCCD) for 30 days,
+with `metadata_url = ipfs://bafyexamplecid/gold-membership.json` and the
+SHA-256 hash of the example metadata JSON.
+
+End-to-end results:
+
+- `getRegistry` returned `13291/0`; `getPlatformFeeBps` returned `250`.
+- `subscribe` minted membership token `00000000` to the deployment account.
+- `getMembershipToken(00000000)` showed profile `1`, tier `1`, the metadata URL
+  and hash, and `issued_at = 2026-12-08T00:48:55.033Z`.
+- `balanceOf` returned `1`; `hasAccess` returned `true`.
+- `tokenMetadata` returned the IPFS URL and the expected SHA-256 hash.
+- A simulated non-zero `transfer` was rejected with
+  `MembershipNotTransferable`; a zero `transfer` succeeded.
+- Renewal reused token `00000000` and moved expiry from
+  `2027-01-07T00:48:55.033Z` to `2027-02-06T00:48:55.033Z`.
+- `grantSubscription` reused the same token and moved expiry to
+  `2027-02-07T00:48:55.033Z`.
+- `withdrawFees` moved `0.05 CCD` of platform fees to the admin and left the
+  contract balance at `0 CCD`.
+- `supports` returned `Support` for `CIS-0` and `CIS-2`, and `NoSupport` for
+  `CIS-3`.
 
 The deployment account is
 `4a61Q64Hh7LhFYGRmedn8LPnTzfcYoX7RL7bweExE863bhRb7A`. Its seed is not stored in
@@ -173,14 +217,15 @@ Transaction:
 
 ## Contract balances after the tests
 
-As of `2026-12-07T23:32Z`:
+As of `2026-12-08T00:52Z`:
 
 | Contract | Balance | Meaning |
 |---|---|---|
-| `FanMembership` | `0 CCD` | Fee withdrawn |
+| `FanMembership` (`13292`) | `0 CCD` | Fee withdrawn |
+| `FanMembership` (`13295`, CIS-2 badge) | `0 CCD` | Fee withdrawn |
 | `FanTicketing` | `2 CCD` | Event 0 primary-sale escrow |
 | `FanStore` | `7.2 CCD` | Drops 0 and 1 escrow |
-| Deployment account | `14,696.001398 CCD` | Remaining test funds |
+| Deployment account | `13,430.183914 CCD` | Remaining test funds |
 
 ## Reproduce
 
@@ -195,7 +240,7 @@ CCD="concordium-client \
   --secure"
 
 $CCD module deploy contracts/fan-membership/concordium-out/module.wasm.v1 \
-  --sender testnet-deployer --energy 100000 --no-confirm
+  --sender testnet-deployer --energy 150000 --no-confirm
 $CCD contract init <MEMBERSHIP-MODULE-REF> --contract FanMembership \
   --parameter-binary membership-init.bin \
   --sender testnet-deployer --energy 100000 --no-confirm
@@ -222,6 +267,8 @@ Binary encoding notes:
 - `TokenIdU32` is `0x04` followed by `u32 LE`.
 - Strings are `u32 LE` byte length followed by UTF-8 bytes.
 - The vectors used in these init parameters use a `u32 LE` length prefix.
+- In JSON parameters, `Amount` is also microCCD: use `"1000000"` for `1 CCD`.
+  `TokenIdU32` is a lowercase hex string, for example `"00000000"`.
 
 ## Caveats and next steps
 
@@ -230,6 +277,9 @@ Binary encoding notes:
   key held in a multisig or managed custody.
 - Event 0 and drops 0/1 were left open to show live escrow. They can be settled
   after their sale windows close.
+- `FanTicketing` and `FanStore` still reference the pre-badge membership
+  contract. Redeploy them with `membership = 13295/0` before testing badge-gated
+  ticket or merch flows end to end.
 - The backend signer is not yet wired to these live contracts. The next step is
   to point the TypeScript verifier/recorder at the Registry and exercise the
   same flow through the service.
