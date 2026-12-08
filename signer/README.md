@@ -26,7 +26,21 @@ Requires `Authorization: Bearer $SIGNER_TOKEN`.
 }
 ```
 
-`expires_at` may also be a Unix timestamp in milliseconds. The response is:
+`expires_at` may also be a Unix timestamp in milliseconds. An omitted
+`purpose` defaults to `fan`.
+
+For a club-manager attestation, include `purpose` and `profile_id`:
+
+```json
+{
+  "account": "4a61Q64Hh7LhFYGRmedn8LPnTzfcYoX7RL7bweExE863bhRb7A",
+  "purpose": "club_manager",
+  "profile_id": 1,
+  "expires_at": "2027-01-06T23:03:43.000Z"
+}
+```
+
+The response is:
 
 ```json
 {
@@ -35,9 +49,15 @@ Requires `Authorization: Bearer $SIGNER_TOKEN`.
 }
 ```
 
-The endpoint returns `400` for an invalid address or expired timestamp, `401`
-for a missing/incorrect bearer token, and `502` when the chain submission
-fails.
+A `fan` purpose submits `FanRegistry.recordFanVerification`. A `club_manager`
+purpose first reads `getProfile(profile_id)` and rejects the request if
+`account` is not the profile owner. It then submits `FanRegistry.attestProfile`
+with the profile id and `Some(expires_at)`. The signer sender must also be the
+profile issuer or the registry admin.
+
+The endpoint returns `400` for an invalid address, purpose, profile id, or
+expired timestamp, `401` for a missing/incorrect bearer token, and `502` when
+the chain submission fails.
 
 ### `GET /healthz`
 
@@ -103,6 +123,28 @@ npm run test:acceptance
 
 It generates a fresh account address, calls the signer, waits for
 finalization, and verifies `FanRegistry.isVerifiedFan` returns `true`.
+
+## Live backend acceptance
+
+On `2026-12-08`, the verifier backend called this signer through the HTTP
+recorder and the signer submitted a real testnet transaction:
+
+| Item | Value |
+|---|---|
+| Verification request | `c676fd746bcac6a2e34b499a4ca541cf` |
+| Signer transaction | `0d6e9fedf8bf6590349d3918d32960f3f597fb097137c1ae0b08ef439a7e1363` |
+| Registry result | `FanVerified`; `isVerifiedFan` = `true` |
+| Expiry | `2027-01-07T01:14:36Z` |
+
+The same verified account then subscribed to membership `13295/0`
+(transaction `dbb1e3e89ef0fa7ad96b0b427718099f2ce1e56dc5fcf0d80aab4412b5a3531c`)
+and held badge token `00000000`.
+
+The signer also handled a `club_manager` request and submitted
+`attestProfile(profile_id = 1, expires_at = 2027-01-07T01:27:06Z)` in
+transaction `3a226940d3a15638db0f720121097ffd0a4537cef09725f8f44ecd1935e495dc`.
+A request for the same profile with a different account was rejected before
+submission by the profile-owner check.
 
 ## Where the wallet examples fit
 

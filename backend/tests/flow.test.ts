@@ -422,6 +422,26 @@ describe('recording adapters', () => {
     }
   });
 
+  test('http recorder forwards manager purpose and profile id', async () => {
+    const h = await createHarness({
+      recorderFactory: (_config, signer) => new HttpRecorder(signer.url, 'test-token'),
+    });
+    try {
+      h.signer.statusCode = 200;
+      h.signer.responsePayload = { tx_hash: 'def456' };
+      const created = await createRequest(h, 'club_manager', 1);
+      fakeOk(h, created.challenge as string, created.statement as unknown[], {
+        issuers: ['did:ccd:testnet:idp:0', 'did:ccd:testnet:sci:123:0'],
+      });
+      const result = await verify(h, created.request_id as string);
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      assert.equal(h.signer.lastRequest?.purpose, 'club_manager');
+      assert.equal(h.signer.lastRequest?.profile_id, 1);
+    } finally {
+      await h.close();
+    }
+  });
+
   test('manager without allowlist is rejected at request time', async () => {
     const h = await createHarness({
       env: { FAN_VERIFIER_ALLOWED_WEB3_ISSUERS: '' },

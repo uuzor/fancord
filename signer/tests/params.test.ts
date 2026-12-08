@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   decodeAccountAddress,
   encodeAccountAddress,
+  encodeAttestProfile,
   encodeRecordFanVerification,
 } from '../src/params.js';
 
@@ -26,4 +27,19 @@ test('record parameter is address followed by u64 milliseconds', () => {
   assert.equal(parameter.length, 40);
   assert.equal(parameter.subarray(0, 32).toString('hex'), ADDRESS_HEX);
   assert.equal(parameter.readBigUInt64LE(32), 1_767_225_600_000n);
+});
+
+test('attest parameter is profile id, option tag, and expiry', () => {
+  const parameter = encodeAttestProfile(7, 1_767_225_600_000);
+  assert.equal(parameter.length, 17);
+  assert.equal(parameter.readBigUInt64LE(0), 7n);
+  assert.equal(parameter.readUInt8(8), 1);
+  assert.equal(parameter.readBigUInt64LE(9), 1_767_225_600_000n);
+});
+
+test('attest parameter supports no expiry', () => {
+  const parameter = encodeAttestProfile(7, null);
+  assert.equal(parameter.length, 9);
+  assert.equal(parameter.readBigUInt64LE(0), 7n);
+  assert.equal(parameter.readUInt8(8), 0);
 });

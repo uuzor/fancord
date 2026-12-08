@@ -72,3 +72,18 @@ export function encodeRecordFanVerification(account: string, expiresAtMs: number
   parameter.writeBigUInt64LE(BigInt(expiresAtMs), ADDRESS_BYTES);
   return parameter;
 }
+
+export function encodeAttestProfile(profileId: number, expiresAtMs: number | null): Buffer {
+  if (!Number.isSafeInteger(profileId) || profileId < 0) {
+    throw new Error('profile_id must be a non-negative integer');
+  }
+  const hasExpiry = expiresAtMs !== null;
+  if (hasExpiry && (!Number.isSafeInteger(expiresAtMs) || expiresAtMs <= 0)) {
+    throw new Error('expires_at must be a positive integer in milliseconds');
+  }
+  const parameter = Buffer.alloc(8 + 1 + (hasExpiry ? 8 : 0));
+  parameter.writeBigUInt64LE(BigInt(profileId), 0);
+  parameter.writeUInt8(hasExpiry ? 1 : 0, 8);
+  if (hasExpiry) parameter.writeBigUInt64LE(BigInt(expiresAtMs), 9);
+  return parameter;
+}

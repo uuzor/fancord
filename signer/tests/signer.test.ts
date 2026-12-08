@@ -104,8 +104,49 @@ describe('signer service', () => {
     assert.equal(result.body.tx_hash, 'a'.repeat(64));
     assert.equal(typeof result.body.audit_id, 'string');
     assert.deepEqual(submitter.calls, [
-      { account: ACCOUNT, expiresAtMs: Date.parse(expiresAt) },
+      { purpose: 'fan', account: ACCOUNT, profileId: null, expiresAtMs: Date.parse(expiresAt) },
     ]);
+  });
+
+  test('club_manager request attests a profile', async () => {
+    const expiresAt = new Date(Date.now() + 3_600_000).toISOString();
+    const result = await request(baseUrl, 'POST', '/record-fan-verification', {
+      account: ACCOUNT,
+      purpose: 'club_manager',
+      profile_id: 7,
+      expires_at: expiresAt,
+    });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.deepEqual(submitter.calls, [
+      {
+        purpose: 'club_manager',
+        account: ACCOUNT,
+        profileId: 7,
+        expiresAtMs: Date.parse(expiresAt),
+      },
+    ]);
+  });
+
+  test('club_manager request requires a profile id', async () => {
+    const result = await request(baseUrl, 'POST', '/record-fan-verification', {
+      account: ACCOUNT,
+      purpose: 'club_manager',
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    assert.equal(result.status, 400);
+    assert.equal((result.body.error as Record<string, unknown>).code, 'invalid_profile_id');
+    assert.equal(submitter.calls.length, 0);
+  });
+
+  test('unknown purpose is rejected', async () => {
+    const result = await request(baseUrl, 'POST', '/record-fan-verification', {
+      account: ACCOUNT,
+      purpose: 'admin',
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    assert.equal(result.status, 400);
+    assert.equal((result.body.error as Record<string, unknown>).code, 'invalid_purpose');
+    assert.equal(submitter.calls.length, 0);
   });
 
   test('submitter failure is mapped to record_failed', async () => {

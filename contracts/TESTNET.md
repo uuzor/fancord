@@ -272,19 +272,77 @@ fresh account, `4QU9KxjRBafAfE9Sjh4D1jhdkEex9p9TRCWTt7hqSsmEimtyUU`, submitted
 Transaction:
 `0a6ece55ee07c93a891cc39a431418026cba6944a9689aca67e440bca676ed2e`.
 
+### Identity backend acceptance
+
+The TypeScript verifier backend was run with the HTTP recorder pointed at the
+signer service, and the signer recorded a live verification for the deployment
+account:
+
+| Item | Value |
+|---|---|
+| Verification request | `c676fd746bcac6a2e34b499a4ca541cf` |
+| Challenge | `e55ab78d4b72da66717226a370f6fa960b0049636c4ddf69065a19c8a9e18279` |
+| Evidence hash | `fefa23a5930223e66582acb2a7e96ac6318d6eb6b951fb07a286721019b3f31e` |
+| Signer transaction | `0d6e9fedf8bf6590349d3918d32960f3f597fb097137c1ae0b08ef439a7e1363` |
+| Registry result | `FanVerified`; `isVerifiedFan` = `true` |
+| Verification expiry | `2027-01-07T01:14:36Z` |
+
+The verified account then subscribed to membership `13295/0` for tier `1`:
+
+| Item | Value |
+|---|---|
+| Subscription transaction | `dbb1e3e89ef0fa7ad96b0b427718099f2ce1e56dc5fcf0d80aab4412b5a3531c` |
+| Subscription expiry | `2027-03-09T00:48:55.033Z` |
+| Badge token | `00000000` (already minted; the renewal reused it) |
+| `balanceOf` | `1` |
+| `hasAccess` | `true` |
+
+A replay of the same verification request returned
+`409 request_already_used`.
+
+This run used a local verifier stub that echoed the requested challenge and
+statement and returned an approved IDP credential bound to the requesting
+account. The backend, signer, registry, membership, and badge paths are live;
+the zero-knowledge proof itself still needs a real wallet presentation against
+the hosted or self-hosted verifier.
+
+### Club-manager attestation acceptance
+
+The backend was then exercised for the `club_manager` purpose. Profile `1` was
+revoked first so it returned to a non-active state, then attested again through
+the manager proof flow. The stub returned both an IDP credential and a Web3 ID
+credential from the configured issuer allowlist.
+
+| Item | Value |
+|---|---|
+| Revoke transaction | `92c8d779b790aec5bd944493c5e41fdbe2524d2af9ac5c2e139cdee20c9157b1` |
+| Verification request | `c8ba7ea23581480b0bbbf2896235d0b0` |
+| Challenge | `15a94e98e8a730f4a074405594b328a2e9eeb07014e214fae9f10507e7eae372` |
+| Evidence hash | `d6728ec72d30ca970ead0a556c7e79c2151fc1ef006edc4b99d6c40df27d6956` |
+| Signer transaction | `3a226940d3a15638db0f720121097ffd0a4537cef09725f8f44ecd1935e495dc` |
+| On-chain call | `attestProfile(profile_id = 1, expires_at = 2027-01-07T01:27:06Z)` |
+| Registry result | `ProfileAttested`; `isVerifiedProfile(1)` = `true` |
+
+The profile returned to `Active` with expiry `2027-01-07T01:27:06Z`, and a replay
+of the same manager request returned `409 request_already_used`. A request that
+named a different account for the same profile was rejected by the signer before
+submission with `account ... does not own profile 1`. This run also used the
+local verifier stub, so the zero-knowledge proof still needs a real wallet
+presentation.
+
 ## Contract balances after the tests
 
-As of `2026-12-08T01:10Z`:
+As of `2026-12-08T01:27Z`:
 
 | Contract | Balance | Meaning |
 |---|---|---|
 | `FanMembership` (`13292`) | `0 CCD` | Fee withdrawn |
-| `FanMembership` (`13295`, CIS-2 badge) | `0 CCD` | Fee withdrawn |
+| `FanMembership` (`13295`, CIS-2 badge) | `0.025 CCD` | Subscription fee from the identity acceptance run |
 | `FanTicketing` (`13293`) | `2 CCD` | Event 0 primary-sale escrow |
 | `FanStore` (`13294`) | `7.2 CCD` | Drops 0 and 1 escrow |
 | `FanTicketing` (`13296`, CIS-2 badge) | `3 CCD` | Events 0 and 2 primary-sale escrow |
 | `FanStore` (`13297`, CIS-2 badge) | `2.7 CCD` | Drop 0 escrow |
-| Deployment account | `13,060.593596 CCD` | Remaining test funds |
+| Deployment account | `12,969.416325 CCD` | Remaining test funds |
 
 Primary-sale platform fees accrue at settlement, so `getPlatformFees` remains
 `0` until `settleEvent` or `settleDrop` runs.

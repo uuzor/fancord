@@ -3,7 +3,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { createServer } from 'node:http';
 
 import { decodeAccountAddress } from './params.js';
-import type { Submitter } from './submitter.js';
+import type { SubmitPurpose, Submitter } from './submitter.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -54,8 +54,15 @@ function expiryMs(value: unknown): number | null {
   return null;
 }
 
-function auditId(account: string, expiresAtMs: number): string {
-  return createHash('sha256').update(`${account}:${expiresAtMs}`).digest('hex');
+function auditId(
+  purpose: SubmitPurpose,
+  account: string,
+  profileId: number | null,
+  expiresAtMs: number,
+): string {
+  return createHash('sha256')
+    .update(`${purpose}:${profileId ?? ''}:${account}:${expiresAtMs}`)
+    .digest('hex');
 }
 
 export function createSignerServer(options: SignerServerOptions): Server {
@@ -125,11 +132,42 @@ export function createSignerServer(options: SignerServerOptions): Server {
           return;
         }
 
+        const purpose: unknown = body.purpose ?? 'fan';
+        if (purpose !== 'fan' && purpose !== 'club_manager') {
+          sendJson(res, 400, {
+            error: {
+              code: 'invalid_purpose',
+              message: 'purpose must be fan or club_manager.',
+            },
+          });
+          return;
+        }
+
+        let profileId: number | null = null;
+        if (purpose === 'club_manager') {
+          const raw = body.profile_id;
+          if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) {
+            sendJson(res, 400, {
+              error: {
+                code: 'invalid_profile_id',
+                message: 'profile_id must be a non-negative integer for club_manager.',
+              },
+            });
+            return;
+          }
+          profileId = raw;
+        }
+
         try {
-          const result = await options.submitter.submit({ account, expiresAtMs });
+          const result = await options.submitter.submit({
+            purpose,
+            account,
+            profileId,
+            expiresAtMs,
+          });
           sendJson(res, 200, {
             tx_hash: result.txHash,
-            audit_id: auditId(account, expiresAtMs),
+            audit_id: auditId(purpose, account, profileId, expiresAtMs),
           });
         } catch (error) {
           sendJson(res, 502, {

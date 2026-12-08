@@ -179,20 +179,23 @@ export class ConcordiumClientRecorder implements Recorder {
   }
 
   async record(params: RecordParams): Promise<RecordResult> {
+    const manager = params.purpose === 'club_manager';
+    if (manager && params.profileId === null) {
+      throw new RecorderError('profile_id is required for a club_manager attestation');
+    }
     const directory = mkdtempSync(join(tmpdir(), 'fan-verification-'));
     const parameterPath = join(directory, 'parameter.json');
-    writeFileSync(
-      parameterPath,
-      JSON.stringify({ fan: params.account, expires_at: isoUtc(params.expiresAt) }),
-      'utf8',
-    );
+    const parameter = manager
+      ? { profile_id: params.profileId, expires_at: { Some: [isoUtc(params.expiresAt)] } }
+      : { fan: params.account, expires_at: isoUtc(params.expiresAt) };
+    writeFileSync(parameterPath, JSON.stringify(parameter), 'utf8');
 
     const args = [
       'contract',
       'update',
       this.registryContract,
       '--entrypoint',
-      'recordFanVerification',
+      manager ? 'attestProfile' : 'recordFanVerification',
       '--parameter-json',
       parameterPath,
       '--sender',

@@ -284,12 +284,19 @@ Posts the verified result to a signer service:
 }
 ```
 
-The [signer service](../signer/README.md) holds the verifier key and submits:
+The [signer service](../signer/README.md) holds the verifier key and branches on
+`purpose`:
 
 ```text
-FanRegistry.recordFanVerification
-parameter: 32-byte account address || u64 expires_at (milliseconds)
-sender: the approved verifier account
+fan:
+  FanRegistry.recordFanVerification
+  parameter: 32-byte account address || u64 expires_at (milliseconds)
+  sender: the approved verifier account
+
+club_manager:
+  FanRegistry.attestProfile
+  parameter: u64 profile_id || Option<Timestamp>
+  sender: the profile issuer or the registry admin
 ```
 
 This keeps the verifier key out of the public-facing backend. Point the backend at
@@ -324,15 +331,72 @@ If you want Concordium's anchored Verify & Access flow, replace the request/veri
 - The hosted Concordium verifier means you trust Concordium's verifier operation. For production, run your own verifier and pin its URL.
 - Put this service behind HTTPS, add authentication/rate limiting, and do not expose the signer webhook publicly.
 
+## Live testnet acceptance
+
+On `2026-12-08`, the backend -> signer -> `FanRegistry` path was exercised
+against testnet with the deployment account:
+
+| Item | Value |
+|---|---|
+| Verification request | `c676fd746bcac6a2e34b499a4ca541cf` |
+| Challenge | `e55ab78d4b72da66717226a370f6fa960b0049636c4ddf69065a19c8a9e18279` |
+| Evidence hash | `fefa23a5930223e66582acb2a7e96ac6318d6eb6b951fb07a286721019b3f31e` |
+| Signer transaction | `0d6e9fedf8bf6590349d3918d32960f3f597fb097137c1ae0b08ef439a7e1363` |
+| Registry result | `isVerifiedFan` = `true`; expiry `2027-01-07T01:14:36Z` |
+| Membership subscription | `dbb1e3e89ef0fa7ad96b0b427718099f2ce1e56dc5fcf0d80aab4412b5a3531c` |
+| Badge result | token `00000000` (existing token reused), `balanceOf` = `1`, `hasAccess` = `true` |
+
+The request was created through the HTTP API, the backend validated the
+verifier response, the signer submitted `recordFanVerification`, and the
+resulting `FanVerified` event was confirmed on chain. A replay of the same
+request returned `409 request_already_used`.
+
+This run used a local verifier stub that echoed the requested challenge and
+statement and returned an approved IDP credential bound to the requesting
+account. That exercises the backend orchestration, account binding, issuer
+allowlist, signer, and on-chain record. It does not exercise the zero-knowledge
+proof cryptography. The remaining step is to repeat the same request with a
+real wallet presentation against the hosted or self-hosted verifier.
+
+### Club-manager attestation acceptance
+
+The same backend and signer were then exercised for a profile attestation. The
+manager proof carried both an IDP credential and a Web3 ID credential from an
+approved issuer. Profile `1` was revoked first so it could be attested again:
+
+| Item | Value |
+|---|---|
+| Revoke transaction | `92c8d779b790aec5bd944493c5e41fdbe2524d2af9ac5c2e139cdee20c9157b1` |
+| Verification request | `c8ba7ea23581480b0bbbf2896235d0b0` |
+| Challenge | `15a94e98e8a730f4a074405594b328a2e9eeb07014e214fae9f10507e7eae372` |
+| Evidence hash | `d6728ec72d30ca970ead0a556c7e79c2151fc1ef006edc4b99d6c40df27d6956` |
+| Signer transaction | `3a226940d3a15638db0f720121097ffd0a4537cef09725f8f44ecd1935e495dc` |
+| On-chain call | `FanRegistry.attestProfile(profile_id = 1, expires_at = 2027-01-07T01:27:06Z)` |
+| Registry result | `ProfileAttested`; `isVerifiedProfile(1)` = `true` |
+
+The profile is active again with expiry `2027-01-07T01:27:06Z`. A replay of the
+same manager request returned `409 request_already_used`. A second request using
+a different account and the same profile was rejected by the signer with
+`account ... does not own profile 1`, before any chain transaction.
+
+This run also used the local verifier stub. The backend's manager allowlist,
+dual-credential check, signer branch, profile-owner check, `attestProfile`
+encoding, and registry state transition are live; the zero-knowledge proof
+itself still needs a real wallet presentation.
+
 ## What still needs validation against testnet
 
+- A real wallet presentation against the hosted or self-hosted verifier. The
+  live acceptance run used a local verifier stub.
 - The exact Web3 ID v1 presentation-request wrapper for the manager statement.
 - The verifier response fields that carry the account binding for your wallet/SDK version.
 - Whether your deployment should use the hosted verifier or a self-hosted verifier.
 
-The on-chain parameter encoding is no longer open: the signer service writes
-`AccountAddress || Timestamp` as 32 bytes plus a little-endian `u64` and its
-acceptance test verifies the result through `FanRegistry.isVerifiedFan`.
+The on-chain parameter encoding is no longer open. The signer writes
+`AccountAddress || Timestamp` for fan records and
+`ProfileId || Option<Timestamp>` for profile attestations. Both encodings have
+unit tests, and live acceptance runs verified the results through
+`FanRegistry.isVerifiedFan` and `FanRegistry.isVerifiedProfile`.
 
 The service is structured so those are configuration/adapter changes, not rewrites of the flow.
 
