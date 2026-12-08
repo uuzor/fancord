@@ -6,12 +6,12 @@
 |---|---|---|---|
 | **FanRegistry** | Built and deployed | 11 passing | `13291` |
 | **FanMembership** | Built and deployed with CIS-2 badge | 18 passing | `13295` (badge); `13292` (pre-badge) |
-| **FanTicketing** | Built and deployed | 13 passing | `13293` |
-| **FanStore** | Built and deployed | 11 passing | `13294` |
+| **FanTicketing** | Built and deployed with CIS-2 badge | 13 passing | `13296` (badge); `13293` (pre-badge) |
+| **FanStore** | Built and deployed with CIS-2 badge | 11 passing | `13297` (badge); `13294` (pre-badge) |
 
-`FanTicketing` and `FanStore` still point at the pre-badge membership contract
-at `13292`. Redeploy them with `membership = 13295` to use the CIS-2 badge
-downstream.
+The badge-gated `FanTicketing` and `FanStore` instances at `13296` and `13297`
+use `membership = 13295/0`. The original instances at `13293` and `13294` still
+reference the pre-badge membership contract at `13292/0`.
 
 The architecture and gate model are in [DESIGN.md](DESIGN.md). The live
 full-stack testnet deployment and end-to-end results are in
