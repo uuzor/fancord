@@ -1,3 +1,4 @@
+use concordium_cis2::*;
 use concordium_smart_contract_testing::*;
 use concordium_std::{Deserial, Duration, Serial, Timestamp};
 use concordium_std_derive::*;
@@ -261,6 +262,8 @@ fn set_tier(
             price,
             duration_seconds,
             benefits_hash: format!("ipfs://benefits-{tier}"),
+            metadata_url: format!("ipfs://membership-{tier}"),
+            metadata_hash: None,
             active,
         },
         Amount::zero(),
@@ -579,6 +582,8 @@ fn test_tier_owner_only() {
             price: Amount::from_ccd(10),
             duration_seconds: 30 * 24 * 60 * 60,
             benefits_hash: "ipfs://benefits".to_string(),
+            metadata_url: "ipfs://membership-1".to_string(),
+            metadata_hash: None,
             active: true,
         },
         Amount::zero(),
@@ -603,6 +608,8 @@ fn test_tier_requires_verified_profile() {
             price: Amount::from_ccd(10),
             duration_seconds: 30 * 24 * 60 * 60,
             benefits_hash: "ipfs://benefits".to_string(),
+            metadata_url: "ipfs://membership-1".to_string(),
+            metadata_hash: None,
             active: true,
         },
         Amount::zero(),
@@ -722,4 +729,441 @@ fn test_grant_requires_existing_tier() {
         Amount::zero(),
     );
     assert_eq!(error, ContractError::TierNotFound);
+}
+
+fn membership_token_id(id: u32) -> MembershipTokenId {
+    MembershipTokenId::from(id)
+}
+
+fn membership_balance(
+    chain: &Chain,
+    membership: ContractAddress,
+    address: Address,
+    token_id: MembershipTokenId,
+) -> MembershipAmount {
+    let response: BalanceOfQueryResponse<MembershipAmount> = view(
+        chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "balanceOf",
+        BalanceOfQueryParams {
+            queries: vec![BalanceOfQuery { token_id, address }],
+        },
+    );
+    response.0[0]
+}
+
+#[test]
+fn test_subscribe_mints_membership_nft_with_ipfs_metadata() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+    set_tier(
+        &mut chain,
+        membership,
+        1,
+        Amount::from_ccd(10),
+        30 * 24 * 60 * 60,
+        true,
+    );
+
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "subscribe",
+        SubscribeParams {
+            profile_id: 1,
+            tier: 1,
+            auto_renew: true,
+        },
+        Amount::from_ccd(10),
+    );
+
+    let subscription: Option<Subscription> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getSubscription",
+        GetSubscriptionParams {
+            fan: FAN,
+            profile_id: 1,
+        },
+    );
+    let subscription = subscription.expect("Subscription exists");
+    let token_id = subscription.token_id.expect("Membership token id");
+
+    let token: Option<MembershipToken> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getMembershipToken",
+        GetMembershipTokenParams { token_id },
+    );
+    let token = token.expect("Membership token exists");
+    assert_eq!(token.profile_id, 1);
+    assert_eq!(token.tier, 1);
+    assert_eq!(token.owner, FAN_ADDR);
+    assert_eq!(token.expires_at, subscription.expires_at);
+    assert_eq!(token.metadata_url, "ipfs://membership-1");
+
+    assert_eq!(
+        membership_balance(&chain, membership, FAN_ADDR, token_id),
+        1.into()
+    );
+    assert_eq!(
+        membership_balance(&chain, membership, OTHER_ADDR, token_id),
+        0.into()
+    );
+
+    let metadata: TokenMetadataQueryResponse = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "tokenMetadata",
+        TokenMetadataQueryParams {
+            queries: vec![token_id],
+        },
+    );
+    assert_eq!(metadata.0[0].url, "ipfs://membership-1");
+
+    let supports: SupportsQueryResponse = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "supports",
+        SupportsQueryParams {
+            queries: vec![StandardIdentifierOwned::new_unchecked("CIS-2".to_string())],
+        },
+    );
+    assert!(matches!(supports.results[0], SupportResult::Support));
+
+    let tier: Option<Tier> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getTier",
+        GetTierParams {
+            profile_id: 1,
+            tier: 1,
+        },
+    );
+    assert_eq!(
+        tier.expect("Tier exists").metadata_url,
+        "ipfs://membership-1"
+    );
+}
+
+#[test]
+fn test_renewal_reuses_the_membership_nft() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+    set_tier(
+        &mut chain,
+        membership,
+        1,
+        Amount::from_ccd(10),
+        30 * 24 * 60 * 60,
+        true,
+    );
+
+    for _ in 0..2 {
+        update(
+            &mut chain,
+            membership,
+            MEMBERSHIP_CONTRACT,
+            FAN,
+            FAN_ADDR,
+            "subscribe",
+            SubscribeParams {
+                profile_id: 1,
+                tier: 1,
+                auto_renew: false,
+            },
+            Amount::from_ccd(10),
+        );
+    }
+
+    let subscription: Option<Subscription> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getSubscription",
+        GetSubscriptionParams {
+            fan: FAN,
+            profile_id: 1,
+        },
+    );
+    let subscription = subscription.expect("Subscription exists");
+    assert_eq!(subscription.token_id, Some(membership_token_id(0)));
+
+    let token: Option<MembershipToken> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getMembershipToken",
+        GetMembershipTokenParams {
+            token_id: membership_token_id(0),
+        },
+    );
+    let token = token.expect("Membership token exists");
+    assert_eq!(token.expires_at, subscription.expires_at);
+    assert_eq!(token.tier, 1);
+}
+
+#[test]
+fn test_grant_subscription_mints_membership_nft() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+    set_tier(
+        &mut chain,
+        membership,
+        1,
+        Amount::from_ccd(10),
+        30 * 24 * 60 * 60,
+        true,
+    );
+
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        ADMIN,
+        ADMIN_ADDR,
+        "grantSubscription",
+        GrantSubscriptionParams {
+            fan: OTHER,
+            profile_id: 1,
+            tier: 1,
+            duration_seconds: 30 * 24 * 60 * 60,
+            reference: "invoice-123".to_string(),
+        },
+        Amount::zero(),
+    );
+
+    let subscription: Option<Subscription> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getSubscription",
+        GetSubscriptionParams {
+            fan: OTHER,
+            profile_id: 1,
+        },
+    );
+    let subscription = subscription.expect("Subscription exists");
+    let token_id = subscription.token_id.expect("Membership token id");
+
+    let token: Option<MembershipToken> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getMembershipToken",
+        GetMembershipTokenParams { token_id },
+    );
+    let token = token.expect("Membership token exists");
+    assert_eq!(token.owner, OTHER_ADDR);
+    assert_eq!(
+        membership_balance(&chain, membership, OTHER_ADDR, token_id),
+        1.into()
+    );
+}
+
+#[test]
+fn test_membership_nft_is_not_transferable() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+    set_tier(
+        &mut chain,
+        membership,
+        1,
+        Amount::from_ccd(10),
+        30 * 24 * 60 * 60,
+        true,
+    );
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "subscribe",
+        SubscribeParams {
+            profile_id: 1,
+            tier: 1,
+            auto_renew: false,
+        },
+        Amount::from_ccd(10),
+    );
+
+    let error = update_error(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "transfer",
+        TransferParams::<MembershipTokenId, MembershipAmount>(vec![concordium_cis2::Transfer {
+            token_id: membership_token_id(0),
+            amount: 1.into(),
+            from: FAN_ADDR,
+            to: Receiver::Account(OTHER),
+            data: AdditionalData::empty(),
+        }]),
+        Amount::zero(),
+    );
+    assert_eq!(error, ContractError::MembershipNotTransferable);
+    assert_eq!(
+        membership_balance(&chain, membership, FAN_ADDR, membership_token_id(0)),
+        1.into()
+    );
+}
+
+#[test]
+fn test_membership_operator_is_recorded() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+    set_tier(
+        &mut chain,
+        membership,
+        1,
+        Amount::from_ccd(10),
+        30 * 24 * 60 * 60,
+        true,
+    );
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "subscribe",
+        SubscribeParams {
+            profile_id: 1,
+            tier: 1,
+            auto_renew: false,
+        },
+        Amount::from_ccd(10),
+    );
+
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "updateOperator",
+        UpdateOperatorParams(vec![UpdateOperator {
+            operator: OTHER_ADDR,
+            update: OperatorUpdate::Add,
+        }]),
+        Amount::zero(),
+    );
+
+    let operators: OperatorOfQueryResponse = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "operatorOf",
+        OperatorOfQueryParams {
+            queries: vec![OperatorOfQuery {
+                owner: FAN_ADDR,
+                address: OTHER_ADDR,
+            }],
+        },
+    );
+    assert!(operators.0[0]);
+}
+
+#[test]
+fn test_tier_requires_metadata_url() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+
+    let error = update_error(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        CREATOR,
+        CREATOR_ADDR,
+        "setTier",
+        SetTierParams {
+            profile_id: 1,
+            tier: 1,
+            price: Amount::from_ccd(10),
+            duration_seconds: 30 * 24 * 60 * 60,
+            benefits_hash: "ipfs://benefits".to_string(),
+            metadata_url: String::new(),
+            metadata_hash: None,
+            active: true,
+        },
+        Amount::zero(),
+    );
+    assert_eq!(error, ContractError::InvalidMetadataUrl);
+}
+
+#[test]
+fn test_membership_metadata_hash_is_stored() {
+    let (mut chain, registry, membership) = setup();
+    create_profile(&mut chain, registry);
+
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        CREATOR,
+        CREATOR_ADDR,
+        "setTier",
+        SetTierParams {
+            profile_id: 1,
+            tier: 1,
+            price: Amount::from_ccd(10),
+            duration_seconds: 30 * 24 * 60 * 60,
+            benefits_hash: "ipfs://benefits".to_string(),
+            metadata_url: "ipfs://membership-1".to_string(),
+            metadata_hash: Some([7u8; 32]),
+            active: true,
+        },
+        Amount::zero(),
+    );
+    update(
+        &mut chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        FAN,
+        FAN_ADDR,
+        "subscribe",
+        SubscribeParams {
+            profile_id: 1,
+            tier: 1,
+            auto_renew: false,
+        },
+        Amount::from_ccd(10),
+    );
+
+    let token: Option<MembershipToken> = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "getMembershipToken",
+        GetMembershipTokenParams {
+            token_id: membership_token_id(0),
+        },
+    );
+    assert_eq!(
+        token.expect("Membership token exists").metadata_hash,
+        Some([7u8; 32])
+    );
+
+    let metadata: TokenMetadataQueryResponse = view(
+        &chain,
+        membership,
+        MEMBERSHIP_CONTRACT,
+        "tokenMetadata",
+        TokenMetadataQueryParams {
+            queries: vec![membership_token_id(0)],
+        },
+    );
+    assert_eq!(metadata.0[0].hash, Some([7u8; 32]));
 }

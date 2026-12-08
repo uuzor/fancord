@@ -1,0 +1,24 @@
+{
+  "name": "Example FC — Gold Membership",
+  "description": "Season membership badge for Example FC. Includes member presales and the private matchday channel.",
+  "display": {
+    "url": "ipfs://bafyexamplecid/gold-membership.png"
+  },
+  "attributes": [
+    {
+      "name": "profile_id",
+      "type": "string",
+      "value": "1"
+    },
+    {
+      "name": "tier",
+      "type": "string",
+      "value": "1"
+    },
+    {
+      "name": "benefits",
+      "type": "string",
+      "value": "member presales, private matchday channel"
+    }
+  ]
+}

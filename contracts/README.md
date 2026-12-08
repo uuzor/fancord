@@ -5,7 +5,7 @@
 | Contract | Status | Tests | Testnet |
 |---|---|---|---|
 | **FanRegistry** | Built and deployed | 11 passing | `13291` |
-| **FanMembership** | Built and deployed | 11 passing | `13292` |
+| **FanMembership** | Built with CIS-2 badge | 18 passing | `13292` (pre-badge) |
 | **FanTicketing** | Built and deployed | 13 passing | `13293` |
 | **FanStore** | Built and deployed | 11 passing | `13294` |
 
@@ -111,8 +111,10 @@ Init: `init_FanMembership`
 | `cancel` | fan |
 | `withdrawFees` | admin |
 | `hasAccess` | anyone |
-| `getSubscription` / `getTier` | anyone |
+| `getSubscription` / `getTier` / `getMembershipToken` | anyone |
 | `getPlatformFeeBps` / `getRegistry` | anyone |
+| `transfer` / `updateOperator` | CIS-2 membership badge |
+| `balanceOf` / `operatorOf` / `tokenMetadata` / `supports` | CIS-2 membership badge |
 
 ### FanTicketing
 
@@ -165,6 +167,11 @@ Init: `init_FanStore`
 - Removing a verifier invalidates all fan verifications signed by that verifier. Add the replacement verifier and re-verify affected fans before removing the old key.
 - `hasAccess` checks only the local subscription. A caller that needs a currently verified profile must also call `FanRegistry.isVerifiedProfile`. This is deliberate: existing subscribers keep access until expiry even if the issuer is later revoked.
 - The platform fee is capped at 10% (1000 bps) at initialization.
+- `setTier` requires a non-empty `metadata_url`. The URL can be an `ipfs://` URI or an HTTPS IPFS gateway URL, with an optional SHA-256 `metadata_hash`.
+- `subscribe` and `grantSubscription` mint one non-transferable CIS-2 membership NFT per `(fan, profile)`. Renewal reuses the token and refreshes its expiry and metadata.
+- `hasAccess` remains the authoritative entitlement check. The NFT is a wallet-visible badge, not a transferable access key.
+- `transfer` rejects non-zero amounts with `MembershipNotTransferable`.
+- Example badge metadata and IPFS pinning steps are in [fan-membership/metadata](fan-membership/metadata/README.md).
 
 ### FanTicketing notes
 

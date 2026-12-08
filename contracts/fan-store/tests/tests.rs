@@ -308,6 +308,8 @@ fn set_tier(chain: &mut Chain, membership: ContractAddress, tier: u16, price: Am
             price,
             duration_seconds: 30 * 24 * 60 * 60,
             benefits_hash: format!("ipfs://benefits-{tier}"),
+            metadata_url: format!("ipfs://membership-{tier}"),
+            metadata_hash: None,
             active: true,
         },
         Amount::zero(),

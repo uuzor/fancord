@@ -23,6 +23,13 @@ All contracts use `admin = None`, so the initializing account is the admin.
 `FanStore` were initialized with `registry = 13291/0` and
 `membership = 13292/0`.
 
+The deployed `FanMembership` module at `13292/0` predates the CIS-2 membership
+badge. To use the NFT membership flow described in
+[DESIGN.md](DESIGN.md#5-fanmembership), rebuild and deploy a new membership
+module, then point new `FanTicketing` and `FanStore` instances at the new
+address. The existing `13293/0` and `13294/0` instances still reference the
+pre-badge membership contract.
+
 The deployment account is
 `4a61Q64Hh7LhFYGRmedn8LPnTzfcYoX7RL7bweExE863bhRb7A`. Its seed is not stored in
 this repository.

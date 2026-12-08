@@ -28,7 +28,7 @@ Admin (platform)
                                 └── Fan
                                       ├── verified via Concordium ID
                                       ├── subscribes to a profile
-                                      └── optionally holds a fan token/credential
+                                      └── holds a non-transferable membership NFT/credential
 ```
 
 - **Admin** is the platform account. It approves and revokes issuers, manages verifiers, and can intervene in disputes.
@@ -143,25 +143,45 @@ The off-chain half of this flow is implemented in the TypeScript backend [backen
 ```rust
 pub struct State<S = StateApi> {
     pub registry: ContractAddress,
+    pub admin: AccountAddress,
     pub platform_fee_bps: u16,
+    pub next_token_id: u32,
     pub tiers: StateMap<(ProfileId, u16), Tier, S>,
     pub subscriptions: StateMap<(AccountAddress, ProfileId), Subscription, S>,
+    pub tokens: StateMap<MembershipTokenId, MembershipToken, S>,
+    pub address_state: StateMap<Address, AddressState<S>, S>,
+    pub all_tokens: StateSet<MembershipTokenId, S>,
 }
 ```
+
+A `Tier` carries the price, duration, benefits hash, and an off-chain metadata URL with an optional SHA-256 hash. A `Subscription` carries the tier, start and expiry, auto-renew flag, and the membership token id.
 
 ### Entry points
 
 | Entry point | Caller | Purpose |
 |---|---|---|
 | `init` | deployer | Set registry address and platform fee |
-| `setTiers` | profile owner | Create or replace tiers, only if the profile is verified |
-| `subscribe` | fan | Pay for a tier; record expiry |
-| `renew` | fan | Extend an existing subscription |
-| `cancel` | fan | Stop auto-renew (off-chain flag) or mark non-renewing |
+| `setTier` | profile owner | Create or replace a tier, only if the profile is verified |
+| `subscribe` | fan | Pay for a tier; record expiry and mint or refresh the membership NFT |
+| `grantSubscription` | admin | Grant a subscription after an off-chain fiat payment |
+| `cancel` | fan | Stop auto-renew; the paid period remains active |
 | `withdrawFees` | admin | Withdraw accumulated platform fees |
 | `hasAccess` | anyone | View: active subscription at or above `min_tier` |
-| `getSubscription` | anyone | View: tier, expiry, status |
-| `getTier` | anyone | View: price, duration, benefits hash |
+| `getSubscription` | anyone | View: tier, expiry, status, and token id |
+| `getTier` | anyone | View: price, duration, benefits hash, metadata URL |
+| `getMembershipToken` | anyone | View: the membership NFT record |
+| `transfer` / `updateOperator` / `balanceOf` / `operatorOf` / `tokenMetadata` / `supports` | CIS-2 | Standard membership badge interface |
+
+### Membership NFT and IPFS metadata
+
+Membership is still an entitlement ledger first: `hasAccess` is the source of truth for gates. The NFT is a non-transferable CIS-2 badge that makes the subscription visible in wallets and marketplaces.
+
+- `subscribe` and `grantSubscription` mint one membership NFT per `(fan, profile)`.
+- Renewal or a tier change reuses the same token and updates its expiry, tier, and metadata.
+- `transfer` rejects every non-zero transfer with `MembershipNotTransferable`. `updateOperator` is implemented for CIS-2 compatibility but cannot move the badge.
+- Each tier stores a `metadata_url` and optional `metadata_hash`. The URL can be an `ipfs://` URI or an HTTPS IPFS gateway URL.
+- The contract stores only the URL and hash on-chain. The image and JSON live on IPFS or another off-chain store.
+- If a tier's metadata changes, existing badges keep the old URL until the fan renews. That keeps the issued badge immutable.
 
 ### Payment
 
