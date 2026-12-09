@@ -3,5 +3,18 @@
   "name": "encore-frontend",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "src/server.js"
+  "main": "src/server.js",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "encore-storage",
+      "database_id": "fbd8fa10-9e4c-4e2c-80d8-120f336e7e4a",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Enable R2 in the Cloudflare dashboard, then add:
+  // "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "encore-public" }]
+  "vars": {
+    "STORAGE_MAX_JSON_BYTES": "65536"
+  }
 }

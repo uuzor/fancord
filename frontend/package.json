@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "storage:smoke": "node scripts/storage-smoke.mjs"
   },
   "dependencies": {
     "@concordium/browser-wallet-api-helpers": "^3.3.0",

@@ -15,6 +15,12 @@ Decision memo: [Fan Network on Concordium — fit assessment and build recommend
 - [Concordium ID / Web3 ID verifier flow (TypeScript)](backend/README.md)
 - [On-chain signer service](signer/README.md)
 
+## Deployment
+
+- Frontend Worker: <https://encore-frontend.vic-ezealor.workers.dev>
+- Off-chain metadata store: `GET /api/storage/health`
+- D1 database: `encore-storage`
+
 ## Submission
 
 - [On-chain transaction ledger](submission/TX_LINKS.md)
