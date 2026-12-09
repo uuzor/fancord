@@ -265,6 +265,19 @@ describe('verifier flow', () => {
     assert.equal(fetched.body.evidence_hash, result.body.evidence_hash);
   });
 
+  test('exposes the public verification policy', async () => {
+    const result = await request(h.baseUrl, 'GET', '/v1/config');
+    assert.equal(result.status, 200);
+    assert.equal(result.body.network, 'testnet');
+    assert.equal(result.body.min_age, 18);
+    assert.deepEqual(result.body.restricted_countries, ['KP', 'IR']);
+    assert.deepEqual(result.body.allowed_idp_indices, [0]);
+    assert.deepEqual(result.body.allowed_web3_issuers, ['did:ccd:testnet:sci:123:0']);
+    assert.equal(result.body.require_account_binding, true);
+    assert.equal(result.body.challenge_ttl_seconds, 300);
+    assert.equal(result.body.verification_ttl_days, 30);
+  });
+
   test('replay is rejected', async () => {
     const created = await createRequest(h);
     fakeOk(h, created.challenge as string, created.statement as unknown[]);

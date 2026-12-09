@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 720" role="img" aria-label="Abstract fan network artwork">
+  <defs>
+    <radialGradient id="a" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#b9a7ff"/>
+      <stop offset="0.45" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#22124f"/>
+    </radialGradient>
+    <linearGradient id="b" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7ad9"/>
+      <stop offset="1" stop-color="#6d8cff"/>
+    </linearGradient>
+  </defs>
+  <circle cx="360" cy="360" r="330" fill="url(#a)" opacity="0.9"/>
+  <circle cx="360" cy="360" r="250" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+  <circle cx="360" cy="360" r="160" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>
+  <path d="M120 480c90-120 180-160 240-120s120 140 240 40" fill="none" stroke="url(#b)" stroke-width="14" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="250" cy="250" r="34" fill="#ffffff" opacity="0.85"/>
+  <circle cx="520" cy="300" r="22" fill="#ffffff" opacity="0.65"/>
+  <circle cx="430" cy="520" r="28" fill="#ffffff" opacity="0.75"/>
+</svg>

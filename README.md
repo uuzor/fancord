@@ -14,3 +14,12 @@ Decision memo: [Fan Network on Concordium — fit assessment and build recommend
 
 - [Concordium ID / Web3 ID verifier flow (TypeScript)](backend/README.md)
 - [On-chain signer service](signer/README.md)
+
+## Submission
+
+- [On-chain transaction ledger](submission/TX_LINKS.md)
+
+## Agent commerce
+
+- [x402 resource server and sponsored-payment facilitator](x402/README.md)
+- [MCP server for verification, purchase, badge checks, and EU audit](mcp/README.md)

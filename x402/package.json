@@ -1,0 +1,26 @@
+{
+  "name": "fan-network-x402",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "x402 resource server and Concordium sponsored-payment facilitator",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "demo:accounts": "node scripts/create-demo-accounts.mjs",
+    "demo:pay": "node scripts/live-pay.mjs",
+    "demo:live": "bash scripts/run-live-demo.sh"
+  },
+  "dependencies": {
+    "@concordium/web-sdk": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}

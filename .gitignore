@@ -10,3 +10,14 @@ backend/data/*.sqlite3
 backend/data/*.sqlite3-*
 backend/data/*.jsonl
 !backend/data/.gitkeep
+
+x402/dist/
+x402/.env
+
+x402/.demo/
+
+mcp/dist/
+mcp/data/*.json
+mcp/data/*.jsonl
+!mcp/data/.gitkeep
+mcp/.env
