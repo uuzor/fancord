@@ -110,6 +110,11 @@ export function createApp(service: VerificationService, options: AppOptions = {}
           return;
         }
 
+        if (req.method === 'GET' && path === '/v1/config') {
+          sendJson(res, 200, service.getPublicConfig(), corsOrigin);
+          return;
+        }
+
         if (req.method === 'GET') {
           const id = routeId(path);
           if (id !== null) {

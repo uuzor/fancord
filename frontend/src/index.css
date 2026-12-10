@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 9% 4%;
+    --foreground: 240 12% 96%;
+    --card: 240 6% 8%;
+    --card-foreground: 240 12% 96%;
+    --popover: 240 6% 9%;
+    --popover-foreground: 240 12% 96%;
+    --primary: 258 100% 69%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 13%;
+    --secondary-foreground: 240 12% 96%;
+    --muted: 240 5% 13%;
+    --muted-foreground: 240 6% 63%;
+    --accent: 258 45% 20%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5% 15%;
+    --input: 240 5% 17%;
+    --ring: 258 100% 69%;
+    --chart-1: 258 100% 69%;
+    --chart-2: 190 90% 60%;
+    --chart-3: 320 80% 65%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.85rem;
+    --font-heading: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sidebar-background: 240 9% 5%;
+    --sidebar-foreground: 240 8% 92%;
+    --sidebar-primary: 258 100% 69%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 5% 13%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 240 5% 14%;
+    --sidebar-ring: 258 100% 69%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background font-body text-foreground antialiased;
+    background-image: radial-gradient(90rem 45rem at 55% -25%, hsl(258 65% 22% / 0.32), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: hsl(258 100% 69% / 0.35);
+  }
+
+  section[id] {
+    scroll-margin-top: 1.5rem;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

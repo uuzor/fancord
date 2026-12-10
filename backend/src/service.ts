@@ -167,6 +167,19 @@ export class VerificationService {
     return { ...publicRequest(this.store.get(requestId)) };
   }
 
+  getPublicConfig(): Record<string, unknown> {
+    return {
+      network: this.config.network,
+      min_age: this.config.minAge,
+      restricted_countries: [...this.config.restrictedCountries],
+      allowed_idp_indices: [...this.config.allowedIdpIndices],
+      allowed_web3_issuers: [...this.allowedWeb3Issuers],
+      require_account_binding: this.config.requireAccountBinding,
+      challenge_ttl_seconds: this.config.challengeTtlSeconds,
+      verification_ttl_days: this.config.verificationTtlDays,
+    };
+  }
+
   async verify(requestId: string, presentation: unknown): Promise<Record<string, unknown>> {
     const record = this.store.beginVerification(requestId);
     try {

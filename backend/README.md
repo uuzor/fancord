@@ -203,6 +203,16 @@ Success:
 GET /v1/verification/requests/{request_id}
 ```
 
+### Read the public policy
+
+```http
+GET /v1/config
+```
+
+Returns the network, minimum age, restricted countries, allowed IDP indices,
+allowed Web3 issuers, account-binding flag, and challenge/record TTLs. MCP clients
+use this endpoint so verification requirements are not hard-coded twice.
+
 ## Failure cases
 
 | HTTP | Code | Meaning |

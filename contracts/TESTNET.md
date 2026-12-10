@@ -1,7 +1,8 @@
 # Fan network testnet deployment
 
 This is a live deployment of the full fan-network contract stack on Concordium
-Testnet. It follows the
+Testnet. A consolidated explorer-link ledger is in
+[`submission/TX_LINKS.md`](../submission/TX_LINKS.md). It follows the
 [quick-start](https://docs.concordium.com/en/mainnet/tutorials/quick-start.html)
 flow: create an identity and account, fund it from the faucet, deploy the
 modules, initialize the contracts, and exercise the role and purchase flows.
